@@ -1,0 +1,91 @@
+{{define "content"}}
+<div class="page-header">
+    <h2>Gestion des Équipements</h2>
+    <button class="btn btn-primary" onclick="showAddForm()">+ Ajouter un équipement</button>
+</div>
+
+<div class="filter-section">
+    <input type="text" id="search" placeholder="Rechercher..." onkeyup="filterEquipments()">
+    <select id="type-filter" onchange="filterEquipments()">
+        <option value="">Tous les types</option>
+        <option value="extincteur">Extincteur</option>
+        <option value="ria">RIA</option>
+        <option value="detecteur">Détecteur</option>
+        <option value="lance">Lance</option>
+        <option value="tuyau">Tuyau</option>
+    </select>
+    <select id="status-filter" onchange="filterEquipments()">
+        <option value="">Tous les statuts</option>
+        <option value="operational">Opérationnel</option>
+        <option value="in_maintenance">En maintenance</option>
+        <option value="out_of_service">Hors service</option>
+    </select>
+</div>
+
+<div id="equipment-form" class="modal" style="display:none;">
+    <div class="modal-content">
+        <span class="close" onclick="closeForm()">&times;</span>
+        <h3 id="form-title">Nouvel équipement</h3>
+        <form id="equipmentForm" onsubmit="saveEquipment(event)">
+            <input type="hidden" id="equipment-id">
+            
+            <label>Numéro de série *</label>
+            <input type="text" id="serial-number" required>
+            
+            <label>Type *</label>
+            <select id="type" required>
+                <option value="extincteur">Extincteur</option>
+                <option value="ria">RIA</option>
+                <option value="detecteur">Détecteur</option>
+                <option value="lance">Lance</option>
+                <option value="tuyau">Tuyau</option>
+                <option value="autre">Autre</option>
+            </select>
+            
+            <label>Modèle</label>
+            <input type="text" id="model">
+            
+            <label>Emplacement</label>
+            <input type="text" id="location">
+            
+            <label>Date d'achat</label>
+            <input type="date" id="purchase-date">
+            
+            <label>Statut</label>
+            <select id="status">
+                <option value="operational">Opérationnel</option>
+                <option value="in_maintenance">En maintenance</option>
+                <option value="out_of_service">Hors service</option>
+            </select>
+            
+            <label>Prochaine révision</label>
+            <input type="date" id="next-revision-date">
+            
+            <label>Fréquence de révision (jours)</label>
+            <input type="number" id="revision-frequency" value="365">
+            
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <button type="button" class="btn btn-secondary" onclick="closeForm()">Annuler</button>
+        </form>
+    </div>
+</div>
+
+<table id="equipmentTable" class="data-table">
+    <thead>
+        <tr>
+            <th>N° Série</th>
+            <th>Type</th>
+            <th>Modèle</th>
+            <th>Emplacement</th>
+            <th>Statut</th>
+            <th>Prochaine révision</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody id="equipment-list">
+        <tr><td colspan="7">Chargement...</td></tr>
+    </tbody>
+</table>
+
+<script src="/static/js/equipment.js"></script>
+{{end}}

@@ -1,0 +1,63 @@
+{{define "content"}}
+<div class="page-header">
+    <h2>Gestion du Stock</h2>
+    <button class="btn btn-primary" onclick="showAddStockForm()">+ Ajouter un article</button>
+</div>
+
+<div id="stock-form" class="modal" style="display:none;">
+    <div class="modal-content">
+        <span class="close" onclick="closeStockForm()">&times;</span>
+        <h3>Nouvel article</h3>
+        <form id="stockForm" onsubmit="saveStock(event)">
+            <label>Nom *</label>
+            <input type="text" id="name" required>
+            
+            <label>Catégorie</label>
+            <select id="category">
+                <option value="EPI">EPI</option>
+                <option value="pièce">Pièce de rechange</option>
+                <option value="consommable">Consommable</option>
+                <option value="autre">Autre</option>
+            </select>
+            
+            <label>Quantité</label>
+            <input type="number" id="quantity" value="0">
+            
+            <label>Unité</label>
+            <input type="text" id="unit" placeholder="pièces, litres, kg...">
+            
+            <label>Seuil minimum</label>
+            <input type="number" id="min-threshold" value="10">
+            
+            <label>Emplacement</label>
+            <input type="text" id="location">
+            
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <button type="button" class="btn btn-secondary" onclick="closeStockForm()">Annuler</button>
+        </form>
+    </div>
+</div>
+
+<div class="alert-banner" id="low-stock-alert" style="display:none;">
+    ⚠️ <span id="low-stock-count">0</span> article(s) en stock faible
+</div>
+
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>Nom</th>
+            <th>Catégorie</th>
+            <th>Quantité</th>
+            <th>Unité</th>
+            <th>Seuil min.</th>
+            <th>Emplacement</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody id="stock-list">
+        <tr><td colspan="7">Chargement...</td></tr>
+    </tbody>
+</table>
+
+<script src="/static/js/stock.js"></script>
+{{end}}

@@ -1,0 +1,53 @@
+{{define "content"}}
+<div class="page-header">
+    <h2>Catalogue des Cours</h2>
+    <button class="btn btn-primary" onclick="showAddCourseForm()">+ Ajouter un cours</button>
+</div>
+
+<div id="course-form" class="modal" style="display:none;">
+    <div class="modal-content">
+        <span class="close" onclick="closeCourseForm()">&times;</span>
+        <h3>Nouveau cours</h3>
+        <form id="courseForm" onsubmit="saveCourse(event)">
+            <label>Titre *</label>
+            <input type="text" id="title" required>
+            
+            <label>Description</label>
+            <textarea id="description" rows="3"></textarea>
+            
+            <label>Durée (heures)</label>
+            <input type="number" id="duration-hours" step="0.5" value="2">
+            
+            <label>Type</label>
+            <select id="type">
+                <option value="théorique">Théorique</option>
+                <option value="pratique">Pratique</option>
+                <option value="mixte">Mixte</option>
+            </select>
+            
+            <label>Prérequis</label>
+            <textarea id="prerequisites" rows="2"></textarea>
+            
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <button type="button" class="btn btn-secondary" onclick="closeCourseForm()">Annuler</button>
+        </form>
+    </div>
+</div>
+
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>Titre</th>
+            <th>Type</th>
+            <th>Durée</th>
+            <th>Description</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody id="course-list">
+        <tr><td colspan="5">Chargement...</td></tr>
+    </tbody>
+</table>
+
+<script src="/static/js/courses.js"></script>
+{{end}}
