@@ -1,0 +1,98 @@
+{{define "content"}}
+<div class="dashboard">
+    <h2>Tableau de Bord</h2>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h3>Équipements</h3>
+            <p class="stat-number" id="total-equipments">-</p>
+            <p class="stat-label">Total</p>
+        </div>
+        <div class="stat-card alert">
+            <h3>Révisions à venir</h3>
+            <p class="stat-number" id="upcoming-revisions">-</p>
+            <p class="stat-label">Prochains 30 jours</p>
+        </div>
+        <div class="stat-card">
+            <h3>Sessions de cours</h3>
+            <p class="stat-number" id="upcoming-sessions">-</p>
+            <p class="stat-label">À venir</p>
+        </div>
+        <div class="stat-card warning">
+            <h3>Stock faible</h3>
+            <p class="stat-number" id="low-stock">-</p>
+            <p class="stat-label">Articles</p>
+        </div>
+    </div>
+
+    <div class="dashboard-section">
+        <h3>Alertes Actives</h3>
+        <div id="alerts-list" class="alerts-container">
+            <p>Chargement des alertes...</p>
+        </div>
+    </div>
+
+    <div class="dashboard-section">
+        <h3>Équipements par Type</h3>
+        <div id="equipment-by-type" class="chart-container">
+            <p>Chargement...</p>
+        </div>
+    </div>
+
+    <div class="dashboard-section">
+        <h3>Équipements par Statut</h3>
+        <div id="equipment-by-status" class="chart-container">
+            <p>Chargement...</p>
+        </div>
+    </div>
+</div>
+
+<script>
+// Charger les statistiques du tableau de bord
+fetch('/api/dashboard/stats')
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('total-equipments').textContent = data.total_equipments || 0;
+        document.getElementById('upcoming-revisions').textContent = data.upcoming_revisions || 0;
+        document.getElementById('upcoming-sessions').textContent = data.upcoming_sessions || 0;
+        document.getElementById('low-stock').textContent = data.low_stock_items || 0;
+
+        // Afficher équipements par type
+        let typeHtml = '<ul class="stat-list">';
+        for (let type in data.equipments_by_type) {
+            typeHtml += `<li><strong>${type}:</strong> ${data.equipments_by_type[type]}</li>`;
+        }
+        typeHtml += '</ul>';
+        document.getElementById('equipment-by-type').innerHTML = typeHtml;
+
+        // Afficher équipements par statut
+        let statusHtml = '<ul class="stat-list">';
+        for (let status in data.equipments_by_status) {
+            statusHtml += `<li><strong>${status}:</strong> ${data.equipments_by_status[status]}</li>`;
+        }
+        statusHtml += '</ul>';
+        document.getElementById('equipment-by-status').innerHTML = statusHtml;
+    })
+    .catch(error => console.error('Erreur:', error));
+
+// Charger les alertes
+fetch('/api/alerts')
+    .then(response => response.json())
+    .then(data => {
+        if (data && data.length > 0) {
+            let html = '<ul class="alert-list">';
+            data.forEach(alert => {
+                html += `<li class="alert-item severity-${alert.severity}">
+                    <strong>${alert.type}:</strong> ${alert.message}
+                    <span class="alert-date">${new Date(alert.created_at).toLocaleDateString('fr-FR')}</span>
+                </li>`;
+            });
+            html += '</ul>';
+            document.getElementById('alerts-list').innerHTML = html;
+        } else {
+            document.getElementById('alerts-list').innerHTML = '<p class="success">Aucune alerte active</p>';
+        }
+    })
+    .catch(error => console.error('Erreur:', error));
+</script>
+{{end}}

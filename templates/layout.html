@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}} - SSIS</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <h1>🚒 SSIS - Gestion Sécurité Incendie</h1>
+        </div>
+        <ul class="nav-menu">
+            <li><a href="/">🏠 Tableau de Bord</a></li>
+            <li class="dropdown">
+                <a href="#">🧯 Matériel</a>
+                <ul class="dropdown-content">
+                    <li><a href="/equipment">Liste des équipements</a></li>
+                    <li><a href="/equipment/movements">Mouvements</a></li>
+                </ul>
+            </li>
+            <li class="dropdown">
+                <a href="#">📚 Formations</a>
+                <ul class="dropdown-content">
+                    <li><a href="/courses">Catalogue des cours</a></li>
+                    <li><a href="/courses/planning">Planning</a></li>
+                </ul>
+            </li>
+            <li class="dropdown">
+                <a href="#">👥 Personnel</a>
+                <ul class="dropdown-content">
+                    <li><a href="/persons">Liste des personnes</a></li>
+                    <li><a href="/persons/buildings">Organigrammes</a></li>
+                </ul>
+            </li>
+            <li class="dropdown">
+                <a href="#">📦 Logistique</a>
+                <ul class="dropdown-content">
+                    <li><a href="/stock">Stock</a></li>
+                    <li><a href="/stock/suppliers">Fournisseurs</a></li>
+                </ul>
+            </li>
+            <li><a href="/alerts">🔔 Alertes</a></li>
+        </ul>
+    </nav>
+
+    <main class="container">
+        {{template "content" .}}
+    </main>
+
+    <footer>
+        <p>&copy; 2025 SSIS - Application de Gestion de Sécurité Incendie</p>
+    </footer>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

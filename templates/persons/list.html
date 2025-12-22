@@ -1,0 +1,60 @@
+{{define "content"}}
+<div class="page-header">
+    <h2>Gestion du Personnel</h2>
+    <button class="btn btn-primary" onclick="showAddPersonForm()">+ Ajouter une personne</button>
+</div>
+
+<div id="person-form" class="modal" style="display:none;">
+    <div class="modal-content">
+        <span class="close" onclick="closePersonForm()">&times;</span>
+        <h3>Nouvelle personne</h3>
+        <form id="personForm" onsubmit="savePerson(event)">
+            <label>Prénom *</label>
+            <input type="text" id="first-name" required>
+            
+            <label>Nom *</label>
+            <input type="text" id="last-name" required>
+            
+            <label>Email</label>
+            <input type="email" id="email">
+            
+            <label>Téléphone</label>
+            <input type="tel" id="phone">
+            
+            <label>Rôle</label>
+            <select id="role">
+                <option value="équipier">Équipier</option>
+                <option value="serre-file">Serre-file</option>
+                <option value="responsable">Responsable incendie</option>
+                <option value="instructeur">Instructeur</option>
+            </select>
+            
+            <label>
+                <input type="checkbox" id="active" checked> Actif
+            </label>
+            
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <button type="button" class="btn btn-secondary" onclick="closePersonForm()">Annuler</button>
+        </form>
+    </div>
+</div>
+
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>Nom</th>
+            <th>Prénom</th>
+            <th>Email</th>
+            <th>Téléphone</th>
+            <th>Rôle</th>
+            <th>Statut</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody id="person-list">
+        <tr><td colspan="7">Chargement...</td></tr>
+    </tbody>
+</table>
+
+<script src="/static/js/persons.js"></script>
+{{end}}
