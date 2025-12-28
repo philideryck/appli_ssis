@@ -1,140 +1,146 @@
 package services
 
 import (
+	"database/sql"
 	"log"
 	"time"
 
 	"github.com/philideryck/appli_ssis/database"
 )
 
-// CheckEquipmentRevisions vérifie les équipements nécessitant une révision et crée des alertes
-func CheckEquipmentRevisions() error {
-	// Rechercher les équipements dont la révision est proche (30, 15, 7 jours)
-	rows, err := database.DB.Query(`
-		SELECT id, serial_number, type, next_revision_date
-		FROM equipments
-		WHERE next_revision_date <= date('now', '+30 days')
-		  AND next_revision_date >= date('now')
-		  AND status != 'in_maintenance'
-	`)
+// alertCheckConfig defines the configuration for an alert check
+type alertCheckConfig struct {
+	query     string
+	alertType string
+	scanFunc  func(*sql.Rows) (id int, message string, severity string, err error)
+}
+
+// checkAndCreateAlerts is a generic function to check conditions and create alerts
+func checkAndCreateAlerts(config alertCheckConfig) error {
+	rows, err := database.DB.Query(config.query)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
 
 	for rows.Next() {
-		var id int
-		var serialNumber, equipType, nextRevisionDate string
-		rows.Scan(&id, &serialNumber, &equipType, &nextRevisionDate)
-
-		// Calculer le nombre de jours avant la révision
-		revDate, _ := time.Parse("2006-01-02", nextRevisionDate)
-		daysUntil := int(time.Until(revDate).Hours() / 24)
-
-		var severity string
-		if daysUntil <= 7 {
-			severity = "high"
-		} else if daysUntil <= 15 {
-			severity = "medium"
-		} else {
-			severity = "low"
+		id, message, severity, err := config.scanFunc(rows)
+		if err != nil {
+			log.Printf("Erreur lors de la lecture d'une ligne: %v", err)
+			continue
 		}
 
-		// Vérifier si une alerte existe déjà pour cet équipement
+		// Vérifier si une alerte existe déjà pour cet élément
 		var existingAlert int
-		err := database.DB.QueryRow(`
+		err = database.DB.QueryRow(`
 			SELECT COUNT(*) FROM alerts
-			WHERE type = 'equipment_revision' AND related_id = ? AND resolved = 0
-		`, id).Scan(&existingAlert)
+			WHERE type = ? AND related_id = ? AND resolved = 0
+		`, config.alertType, id).Scan(&existingAlert)
 
 		if err == nil && existingAlert == 0 {
 			// Créer une nouvelle alerte
-			message := "L'équipement " + serialNumber + " (" + equipType + ") nécessite une révision"
-
 			_, err = database.DB.Exec(`
 				INSERT INTO alerts (type, message, severity, related_id)
 				VALUES (?, ?, ?, ?)
-			`, "equipment_revision", message, severity, id)
+			`, config.alertType, message, severity, id)
 
 			if err != nil {
 				log.Printf("Erreur lors de la création d'une alerte: %v", err)
 			} else {
-				log.Printf("Alerte créée pour l'équipement %s", serialNumber)
+				log.Printf("Alerte créée pour %s (ID: %d)", config.alertType, id)
 			}
 		}
 	}
 
 	return nil
+}
+
+// CheckEquipmentRevisions vérifie les équipements nécessitant une révision et crée des alertes
+func CheckEquipmentRevisions() error {
+	config := alertCheckConfig{
+		query: `
+			SELECT id, serial_number, type, next_revision_date
+			FROM equipments
+			WHERE next_revision_date <= date('now', '+30 days')
+			  AND next_revision_date >= date('now')
+			  AND status != 'in_maintenance'
+		`,
+		alertType: "equipment_revision",
+		scanFunc: func(rows *sql.Rows) (int, string, string, error) {
+			var id int
+			var serialNumber, equipType, nextRevisionDate string
+			err := rows.Scan(&id, &serialNumber, &equipType, &nextRevisionDate)
+			if err != nil {
+				return 0, "", "", err
+			}
+
+			// Calculer le nombre de jours avant la révision
+			revDate, _ := time.Parse("2006-01-02", nextRevisionDate)
+			daysUntil := int(time.Until(revDate).Hours() / 24)
+
+			// Déterminer la sévérité en fonction du délai
+			var severity string
+			if daysUntil <= 7 {
+				severity = "high"
+			} else if daysUntil <= 15 {
+				severity = "medium"
+			} else {
+				severity = "low"
+			}
+
+			message := "L'équipement " + serialNumber + " (" + equipType + ") nécessite une révision"
+			return id, message, severity, nil
+		},
+	}
+
+	return checkAndCreateAlerts(config)
 }
 
 // CheckCertificationExpiry vérifie les certifications expirant bientôt
 func CheckCertificationExpiry() error {
-	rows, err := database.DB.Query(`
-		SELECT p.id, p.person_id, p.expiry_date, per.first_name, per.last_name
-		FROM participants p
-		JOIN persons per ON p.person_id = per.id
-		WHERE p.expiry_date <= date('now', '+30 days')
-		  AND p.expiry_date >= date('now')
-	`)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var id, personID int
-		var expiryDate, firstName, lastName string
-		rows.Scan(&id, &personID, &expiryDate, &firstName, &lastName)
-
-		// Vérifier si une alerte existe déjà
-		var existingAlert int
-		err := database.DB.QueryRow(`
-			SELECT COUNT(*) FROM alerts
-			WHERE type = 'certification_expiry' AND related_id = ? AND resolved = 0
-		`, id).Scan(&existingAlert)
-
-		if err == nil && existingAlert == 0 {
-			message := "La certification de " + firstName + " " + lastName + " expire le " + expiryDate
-
-			_, err = database.DB.Exec(`
-				INSERT INTO alerts (type, message, severity, related_id)
-				VALUES (?, ?, ?, ?)
-			`, "certification_expiry", message, "medium", id)
-
+	config := alertCheckConfig{
+		query: `
+			SELECT p.id, p.person_id, p.expiry_date, per.first_name, per.last_name
+			FROM participants p
+			JOIN persons per ON p.person_id = per.id
+			WHERE p.expiry_date <= date('now', '+30 days')
+			  AND p.expiry_date >= date('now')
+		`,
+		alertType: "certification_expiry",
+		scanFunc: func(rows *sql.Rows) (int, string, string, error) {
+			var id, personID int
+			var expiryDate, firstName, lastName string
+			err := rows.Scan(&id, &personID, &expiryDate, &firstName, &lastName)
 			if err != nil {
-				log.Printf("Erreur lors de la création d'une alerte: %v", err)
+				return 0, "", "", err
 			}
-		}
+
+			message := "La certification de " + firstName + " " + lastName + " expire le " + expiryDate
+			return id, message, "medium", nil
+		},
 	}
 
-	return nil
+	return checkAndCreateAlerts(config)
 }
 
 // CheckLowStock vérifie les articles de stock en dessous du seuil minimum
 func CheckLowStock() error {
-	rows, err := database.DB.Query(`
-		SELECT id, name, quantity, min_threshold
-		FROM stock_items
-		WHERE quantity <= min_threshold
-	`)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
+	config := alertCheckConfig{
+		query: `
+			SELECT id, name, quantity, min_threshold
+			FROM stock_items
+			WHERE quantity <= min_threshold
+		`,
+		alertType: "low_stock",
+		scanFunc: func(rows *sql.Rows) (int, string, string, error) {
+			var id, quantity, minThreshold int
+			var name string
+			err := rows.Scan(&id, &name, &quantity, &minThreshold)
+			if err != nil {
+				return 0, "", "", err
+			}
 
-	for rows.Next() {
-		var id, quantity, minThreshold int
-		var name string
-		rows.Scan(&id, &name, &quantity, &minThreshold)
-
-		// Vérifier si une alerte existe déjà
-		var existingAlert int
-		err := database.DB.QueryRow(`
-			SELECT COUNT(*) FROM alerts
-			WHERE type = 'low_stock' AND related_id = ? AND resolved = 0
-		`, id).Scan(&existingAlert)
-
-		if err == nil && existingAlert == 0 {
+			// Déterminer la sévérité en fonction de la quantité
 			var severity string
 			if quantity == 0 {
 				severity = "high"
@@ -145,19 +151,11 @@ func CheckLowStock() error {
 			}
 
 			message := "Stock faible pour " + name
-
-			_, err = database.DB.Exec(`
-				INSERT INTO alerts (type, message, severity, related_id)
-				VALUES (?, ?, ?, ?)
-			`, "low_stock", message, severity, id)
-
-			if err != nil {
-				log.Printf("Erreur lors de la création d'une alerte: %v", err)
-			}
-		}
+			return id, message, severity, nil
+		},
 	}
 
-	return nil
+	return checkAndCreateAlerts(config)
 }
 
 // RunAllAlertChecks exécute toutes les vérifications d'alertes
